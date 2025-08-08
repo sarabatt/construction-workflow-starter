@@ -1,0 +1,245 @@
+    Next Phase
+  
+
+style.css
+:root { --bg: #f5f7fa; --card: #fff; --text: #222; --muted: #555; --accent: #2e7d32; }
+
+
+{ box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--text); }
+.header { padding: 16px; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; z-index: 10; }
+h1 { margin: 0 0 8px 0; font-size: 1.2rem; }
+.progress { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin: 8px 0 12px; }
+.progress > span { display: block; height: 100%; background: var(--accent); width: 0%; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { padding: 8px 12px; background: #f3f3f3; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
+.tab.active { background: #e8f5e9; border-color: #a5d6a7; }
+.content { padding: 16px; display: grid; gap: 16px; }
+.phase { background: #fff; padding: 16px; border: 1px solid #ddd; border-radius: 6px; }
+.form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.form input, .form select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-width: 180px; }
+.btn { padding: 8px 12px; border: none; border-radius: 4px; background: #2e7d32; color: #fff; cursor: pointer; }
+.btn:disabled { background: #aaa; cursor: not-allowed; }
+.btn-next { padding: 10px 16px; font-size: 1rem; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { padding: 6px 0; border-bottom: 1px solid #eee; }
+.preview { padding: 8px; background: #f9f9f9; border: 1px solid #eee; border-radius: 4px; }
+.hint { color: var(--muted); font-size: .9rem; }
+@media (max-width: 600px) {
+.content { padding: 8px; }
+.form input, .form select { min-width: 120px; }
+}
+
+
+script.js
+(function(){ 
+  const phaseOrder = ['People','Place','Process','Payment'];
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  // Elements
+  const tabs = $$('.tab');
+  const btnNext = $('#btnNext');
+  const progressBar = $('#progressBar');
+
+  // Forms/Lists
+  const peopleForm = $('#peopleForm');
+  const personName = $('#personName');
+  const personRole = $('#personRole');
+  const personEmail = $('#personEmail');
+  const peopleList = $('#peopleList');
+
+  const placeForm = $('#placeForm');
+  const placeAddress = $('#placeAddress');
+  const placeGPS = $('#placeGPS');
+  const placePermits = $('#placePermits');
+  const placePreview = $('#placePreview');
+
+  const taskForm = $('#taskForm');
+  const taskDesc = $('#taskDesc');
+  const taskDue = $('#taskDue');
+  const taskList = $('#taskList');
+
+  const budgetForm = $('#budgetForm');
+  const projectBudget = $('#projectBudget');
+  const budgetPreview = $('#budgetPreview');
+
+  // Data (localStorage)
+  const STORE_KEY = 'cw_starter_project';
+  let project = loadProject();
+
+  function loadProject() {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+    // initial shape
+    return {
+      name: 'Demo Job',
+      currentPhase: 'People',
+      people: [],
+      place: { address: '', gps: '', permits: '' },
+      process: { tasks: [] },
+      payment: { budget: 0, invoices: [] }
+    };
+  }
+
+  function saveProject() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(project));
+  }
+
+  function render() {
+    // Tabs active
+    phaseOrder.forEach((p) => {
+      const tabBtn = document.querySelector(.tab[data-phase="${p}"]);
+      if (tabBtn) tabBtn.classList.toggle('active', p === project.currentPhase);
+    });
+
+// Content visibility: show all phases in MVP; gating is via Next
+phaseOrder.forEach((p) => {
+  const el = document.getElementById(p);
+  el.style.display = 'block';
+});
+
+// People
+peopleList.innerHTML = '';
+if (project.people.length === 0) {
+  peopleList.innerHTML = '<li>No people added yet.</li>';
+} else {
+  project.people.forEach((pp) => {
+    const li = document.createElement('li');
+    li.textContent = `${pp.name} - ${pp.role}${pp.email ? ' ('+pp.email+')' : ''}`;
+    peopleList.appendChild(li);
+  });
+}
+
+// Place
+placePreview.textContent = `Address: ${project.place.address || '(none)'} | GPS: ${project.place.gps || ''} | Permits: ${project.place.permits || ''}`;
+
+// Process
+taskList.innerHTML = '';
+if (project.process.tasks.length === 0) {
+  taskList.innerHTML = '<li>No tasks yet.</li>';
+} else {
+  project.process.tasks.forEach((t) => {
+    const li = document.createElement('li');
+    li.textContent = `${t.description} - ${t.dueDate || 'no due'} - ${t.status}`;
+    taskList.appendChild(li);
+  });
+}
+
+// Payment
+budgetPreview.textContent = `Budget: ${project.payment.budget}`;
+
+// Next button state
+btnNext.disabled = !canMoveToNextPhase();
+// Progress indicator
+const idx = phaseOrder.indexOf(project.currentPhase);
+const pct = ((idx + 1) / phaseOrder.length) * 100;
+progressBar.style.width = pct + '%';
+  }
+
+  function canMoveToNextPhase() {
+    const idx = phaseOrder.indexOf(project.currentPhase);
+    if (idx < 0) return false;
+    switch (project.currentPhase) {
+      case 'People':
+        return project.people.length > 0;
+      case 'Place':
+        return project.place.address && project.place.address.trim().length > 0;
+      case 'Process':
+        return project.process.tasks.length > 0;
+      case 'Payment':
+        return project.payment.budget > 0;
+      default:
+        return true;
+    }
+  }
+
+  function moveToNextPhase() {
+    const idx = phaseOrder.indexOf(project.currentPhase);
+    if (idx < 0 || idx >= phaseOrder.length - 1) return;
+    if (!canMoveToNextPhase()) {
+      alert('Please complete required fields in this phase before moving to the next.');
+      return;
+    }
+    project.currentPhase = phaseOrder[idx + 1];
+    saveProject();
+    render();
+  }
+
+  // Event handlers
+  // Each tab click moves backward/forward: allow going to earlier phases freely
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      const target = t.getAttribute('data-phase');
+      const targetIndex = phaseOrder.indexOf(target);
+      const currentIndex = phaseOrder.indexOf(project.currentPhase);
+      if (targetIndex <= currentIndex) {
+        project.currentPhase = target;
+        saveProject();
+        render();
+      } else {
+        alert('Use Next Phase to advance. Complete the current phase first.');
+      }
+    });
+  });
+
+  // People form
+  peopleForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = personName.value.trim();
+    if (!name) return;
+    const p = {
+      name,
+      role: personRole.value,
+      email: personEmail.value.trim()
+    };
+    project.people.push(p);
+    personName.value = '';
+    personEmail.value = '';
+    saveProject();
+    render();
+  });
+
+  // Place form
+  placeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    project.place.address = placeAddress.value.trim();
+    project.place.gps = placeGPS.value.trim();
+    project.place.permits = placePermits.value.trim();
+    saveProject();
+    render();
+  });
+
+  // Process form
+  taskForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = taskDesc.value.trim();
+    if (!d) return;
+    const t = { description: d, dueDate: taskDue.value, status: 'Not Started' };
+    project.process.tasks.push(t);
+    taskDesc.value = '';
+    taskDue.value = '';
+    saveProject();
+    render();
+  });
+
+  // Payment form
+  budgetForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = Number(projectBudget.value);
+    if (Number.isFinite(val) && val >= 0) {
+      project.payment.budget = val;
+      projectBudget.value = val;
+      saveProject();
+      render();
+    }
+  });
+
+  // Initialize
+  render();
+
+  // Optional: keyboard shortcut to quickly move forward
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') moveToNextPhase();
+  });
+})();

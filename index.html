@@ -1,0 +1,74 @@
+Construction Workflow Starter
+
+    
+
+    
+
+      People
+      Place
+      Process
+      Payment
+    
+
+  
+
+    
+    
+
+      
+People
+
+      
+
+        
+Name
+
+        
+Foreman
+
+        
+Email (optional)
+
+        Add Person
+      
+
+      
+
+    
+
+
+<!-- Place -->
+<section class="phase" id="Place" style="display:none;">
+  <h2>Place</h2>
+  <form id="placeForm" class="form">
+    <input id="placeAddress" placeholder="Site Address" required />
+    <input id="placeGPS" placeholder="GPS (optional)" />
+    <input id="placePermits" placeholder="Permits/Docs (URL)" />
+    <button type="submit" class="btn">Save Place</button>
+  </form>
+  <div id="placePreview" class="preview"></div>
+</section>
+
+<!-- Process -->
+<section class="phase" id="Process" style="display:none;">
+  <h2>Process</h2>
+  <form id="taskForm" class="form">
+    <input id="taskDesc" placeholder="Task description" required />
+    <input id="taskDue" type="date" />
+    <button type="submit" class="btn">Add Task</button>
+  </form>
+  <ul id="taskList" class="list"></ul>
+</section>
+
+<!-- Payment -->
+<section class="phase" id="Payment" style="display:none;">
+  <h2>Payment</h2>
+  <form id="budgetForm" class="form">
+    <input id="projectBudget" type="number" min="0" placeholder="Project Budget" required />
+    <button type="submit" class="btn">Save Budget</button>
+  </form>
+  <div id="budgetPreview" class="preview"></div>
+  <p class="hint">This is a simple MVP. You can add invoices later.</p>
+</section>
+
+  
